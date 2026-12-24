@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>视频运动检测系统 · 技术栈总览</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{width:1100px;padding:42px 52px 34px;background:#fff;color:#334155;
+     font:14px/1.65 "Microsoft YaHei","PingFang SC","Segoe UI",sans-serif}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;border-left:6px solid #e8802f;padding-left:16px}
+.hd h1{margin:0;font-size:27px;line-height:1.25;color:#111827;letter-spacing:.6px}
+.hd p{margin:7px 0 0;font-size:13px;color:#64748b}
+.badge{text-align:right;font-size:11.5px;line-height:1.9;color:#94a3b8}
+.badge b{color:#e8802f;font-weight:700}
+.rule{height:1px;background:#e5e9f0;margin:20px 0 18px}
+.sec-t{margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:1.2px;color:#0f172a}
+.sec-t span{color:#e8802f}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 12px;border:1px solid;border-radius:999px;background:#fbfcfe;
+      font:12px/1 Consolas,Monaco,"Microsoft YaHei",monospace;white-space:nowrap}
+.k1{color:#1d4ed8;border-color:#bfdbfe;background:#f5f9ff}
+.k2{color:#047857;border-color:#a7f3d0;background:#f4fdf9}
+.k3{color:#6d28d9;border-color:#ddd6fe;background:#faf7ff}
+.k4{color:#0e7490;border-color:#a5f3fc;background:#f3fcfd}
+.k5{color:#b45309;border-color:#fde68a;background:#fffbf2}
+.hero{margin:24px 0 22px;text-align:center;font-size:96px;font-weight:800;line-height:1.15;
+      letter-spacing:.2em;text-indent:.2em;color:#e8802f}
+.hero-sub{margin-top:2px;font-size:11px;font-weight:600;letter-spacing:5px;text-indent:5px;
+          color:#c9ced8;font-family:Consolas,Monaco,monospace}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.card{border:1px solid #e3e8ef;border-radius:10px;overflow:hidden;background:#fff}
+.card h3{margin:0;padding:10px 15px;font-size:13.5px;font-weight:700;color:#0f172a;
+         background:#f8fafc;border-bottom:1px solid #e9edf3;border-left:4px solid #e8802f}
+.card h3 i{float:right;font-style:normal;font-size:11px;font-weight:600;color:#a8b0bd;letter-spacing:1px}
+.card ul{margin:0;padding:11px 15px 13px 29px}
+.card li{margin:2.5px 0;font-size:12.3px;line-height:1.58;color:#475569}
+.card li::marker{color:#e8802f;font-size:11px}
+.card li em{font:11.8px/1 Consolas,Monaco,"Microsoft YaHei",monospace;font-style:normal;color:#0f766e}
+.ft{margin-top:20px;padding-top:13px;border-top:1px solid #e5e9f0;font-size:11px;
+    line-height:1.75;color:#94a3b8}
+.ft b{color:#64748b;font-weight:600}
+#probe{display:none}
+</style>
+</head>
+<body>
+
+<div class="hd">
+  <div>
+    <h1>视频运动检测系统 · 技术栈总览</h1>
+    <p>单进程 · 事件驱动 · V4L2 采集 / 帧差检测 / MKV 录像 / MJPEG 预览</p>
+  </div>
+  <div class="badge">仓库目录 <b>motion_slim2</b><br>说明书 v3 ｜ 2026-11-14</div>
+</div>
+
+<div class="rule"></div>
+
+<p class="sec-t"><span>01</span>　技术栈一览 · 语言 / 构建 / 内核 / 库 / 协议 / 并发</p>
+<div class="chips">
+  <span class="chip k1">C++17</span><span class="chip k1">GNU Make</span>
+  <span class="chip k1">pkg-config</span><span class="chip k1">g++ -O2 -Wall -Wextra</span>
+  <span class="chip k1">clangd</span>
+  <span class="chip k2">Linux V4L2</span><span class="chip k2">ioctl / mmap / poll</span>
+  <span class="chip k2">YUV420P</span><span class="chip k2">YUYV</span>
+  <span class="chip k2">MJPG</span><span class="chip k2">BT.601</span>
+  <span class="chip k3">libjpeg</span><span class="chip k3">FFmpeg</span>
+  <span class="chip k3">libavcodec</span><span class="chip k3">libavformat</span>
+  <span class="chip k3">libavutil</span><span class="chip k3">libx264</span>
+  <span class="chip k3">libmicrohttpd</span><span class="chip k3">spdlog</span>
+  <span class="chip k4">H.264 / MPEG-4</span><span class="chip k4">Matroska (MKV)</span>
+  <span class="chip k4">HTTP/1.x</span><span class="chip k4">multipart/x-mixed-replace</span>
+  <span class="chip k4">MJPEG</span>
+  <span class="chip k5">pthread</span><span class="chip k5">std::thread</span>
+  <span class="chip k5">std::atomic</span><span class="chip k5">condition_variable</span>
+  <span class="chip k5">POSIX 信号 / fork</span><span class="chip k5">system()</span>
+</div>
+
+<div class="hero">技术栈<div class="hero-sub">TECHNOLOGY STACK</div></div>
+
+<div class="grid">
+
+<div class="card"><h3>系统架构主线<i>ARCH</i></h3><ul>
+  <li>单进程四类线程：主线程 / 相机线程 / MHD 连接线程 / 脚本子进程</li>
+  <li>相机线程一帧 <em>12</em> 步：prepare → … → frametiming</li>
+  <li>单向依赖 <em>app → modules → common/config</em></li>
+  <li><em>4</em> 个模块目录，一次 g++ 链接 <em>11</em> 个 .cpp</li>
+  <li>跨线程只经 <em>8</em> 个原子量 + <em>1</em> 个 FrameHub</li>
+  <li>帧缓冲相机线程独占，无锁</li>
+  <li>两条输出：事件录像 + MJPEG 预览，互不阻塞</li>
+</ul></div>
+
+<div class="card"><h3>模块解耦设计<i>MODULE</i></h3><ul>
+  <li>三层：app / common+config / modules</li>
+  <li><em>PImpl</em> 隐藏 v4l2cam / movie / webu 实现</li>
+  <li><em>72</em> 个 CFG_* 宏是唯一参数源</li>
+  <li>编译期宏配置，零运行时解析开销</li>
+  <li>生命周期 <em>init → loop → deinit</em>，可重跑</li>
+  <li>先停线程再释放设备，避免悬空引用</li>
+  <li>7 天时段常量表替代原项目字符串解析</li>
+</ul></div>
+
+<div class="card"><h3>视频采集与像素格式<i>CAPTURE</i></h3><ul>
+  <li>V4L2 mmap <em>4</em> 缓冲，QBUF / DQBUF 成对</li>
+  <li><em>xioctl</em> 重试 EINTR，poll <em>2000 ms</em> 超时</li>
+  <li>格式协商 <em>YUYV → MJPG → YU12</em></li>
+  <li>统一 YUV420P，一帧 <em>w*h*3/2</em> 字节</li>
+  <li>三条转换：下采样 / libjpeg 解压 / 直拷补灰</li>
+  <li>YUV → RGB24 用 <em>BT.601</em> 整数式 + clamp</li>
+  <li>640×480 @ 15 fps 是请求值，实际以驱动为准</li>
+</ul></div>
+
+<div class="card"><h3>运动检测与事件判定<i>DETECT</i></h3><ul>
+  <li>帧差只吃亮度 Y 平面：<em>|ref-y| &gt; noise</em></li>
+  <li>噪声 <em>20</em> / 阈值 <em>3000</em> / 上限 <em>w*h*3/2</em></li>
+  <li><em>EedDl</em> 形态学去噪 + largest_blob 连通域</li>
+  <li>lightswitch <em>40%</em> 整屏突变跳 <em>5</em> 帧</li>
+  <li>智能掩码 &gt;20 清零，噪声每秒自校准（地板 4）</li>
+  <li>状态机 <em>IDLE / IN_EVENT / ENDING</em></li>
+  <li>连续 <em>3</em> 帧触发，静默 <em>15 s</em> 结束</li>
+</ul></div>
+
+<div class="card"><h3>录像与预览输出链<i>OUTPUT</i></h3><ul>
+  <li><em>30</em> 槽环形 / 3 帧预录 / 10 帧补录 / 120 s 切片</li>
+  <li>三平面零拷贝挂 <em>AVFrame.data</em></li>
+  <li>GOP <em>15</em> / bit_rate <em>400000</em> / max_b_frames=0</li>
+  <li><em>libx264 → H.264 → MPEG-4</em> 兜底，MKV 容器</li>
+  <li>send_frame(nullptr) 排空 + <em>av_write_trailer</em></li>
+  <li>8080 端口 <em>multipart/x-mixed-replace</em></li>
+  <li>reader 条件变量阻塞等帧，绝不返回 0</li>
+</ul></div>
+
+<div class="card"><h3>实时性与资源取舍<i>TRADE-OFF</i></h3><ul>
+  <li>无事件不落盘、不编码、不压 JPEG</li>
+  <li><em>clients == 0</em> 两处短路，按需压帧</li>
+  <li>FrameHub 单槽最新帧覆盖 + seq</li>
+  <li>慢客户端不堆积队列、不拖住采集</li>
+  <li>sleep_until 绝对时刻对齐 <em>66666 µs</em>（推导）</li>
+  <li>推流 <em>10 fps</em> 与采集 <em>15 fps</em> 解耦</li>
+  <li>全链路统一 YUV420P，只做一次 RGB 转换</li>
+</ul></div>
+
+<div class="card"><h3>稳定性与容错<i>RELIABILITY</i></h3><ul>
+  <li>poll 超时 → <em>15 s</em> 判掉线 → <em>5 s</em> 间隔重连</li>
+  <li>reconnect 关闭设备、重开、重建检测参考帧</li>
+  <li><em>30 s</em> 看门狗，<em>200 ms</em> 主循环巡检</li>
+  <li>信号只写 <em>volatile sig_atomic_t</em> 单槽位</li>
+  <li>SIGPIPE 非空 handler 防浏览器断连杀进程</li>
+  <li>停线程 → 释放 MHD → 关日志 → 写 trailer</li>
+  <li>bytesused==0 填灰屏，fwrite 短写检测</li>
+</ul></div>
+
+<div class="card"><h3>可观测性与性能分析<i>OBSERVE</i></h3><ul>
+  <li>spdlog 双 sink，滚动文件 <em>10 MiB × 3</em></li>
+  <li>默认级别 INF，<em>flush_on(warn)</em></li>
+  <li>启动 / 设备 / 事件 / 录像 / 连接日志锚点</li>
+  <li>./media、/static、线程数、<em>/proc/&lt;pid&gt;/fd</em></li>
+  <li>6 项核心指标：帧率 / 事件 / 录像 / 出帧 / 资源 / 自恢复</li>
+  <li>帧 <em>460800</em> 字节、带宽、环形时长均为推导值</li>
+  <li>打点位置给到源码行号，不改动交付源码</li>
+</ul></div>
+
+<div class="card"><h3>测试体系<i>TEST</i></h3><ul>
+  <li><em>26</em> 条手工验收清单，分 5 组逐项可复现</li>
+  <li>构建检查：include / 声明实现 / DIRS 覆盖</li>
+  <li>启动与 HTTP：6 条启动日志、4 个动作路由、双客户端</li>
+  <li>检测事件：静止 30 s、连续 3 帧、补录、切片、重连</li>
+  <li><em>ffprobe</em> 校验 MKV 首尾帧，4 个信号逐条验证</li>
+  <li>守护进程重编验证，文件仍写在启动目录</li>
+  <li>文档自检：97 表 · 0 占位 · 41 代码块 · 0 外链</li>
+</ul></div>
+
+<div class="card"><h3>构建与配置体系<i>BUILD</i></h3><ul>
+  <li>唯一参数源 <em>config/config.h</em>，<em>72</em> 个 CFG_* 宏</li>
+  <li>按 10 组管理：系统 / 相机 / 检测 / 定时 / 图片 / 录像 / HTTP 等</li>
+  <li>编译期写死，改参数重新 <em>make</em> 即生效</li>
+  <li>GNU Make <em>38</em> 行，8 个 DIRS 自动收集 .cpp</li>
+  <li><em>pkg-config</em> 取 FFmpeg 三库的 -I 与 -l</li>
+  <li>链接 <em>-ljpeg -lmicrohttpd -pthread</em> + FFmpeg</li>
+  <li>单文件产物 <em>motion_slim2</em>，8080 端口 + ./media 输出</li>
+</ul></div>
+
+</div>
+
+<div class="ft">
+  <b>口径</b>：数值来自源码或由源码推导，标注「推导」者非实测，示例日志与文件名均非实测。
+  逐项「是什么 → 为什么 → 落点 → 参数 → 误区」见 <b>项目文档/项目剖析说明书.md</b> 第一卷 1.1～1.17；可复制的一页速览见 <b>项目文档/技术栈总述.md</b>。
+</div>
+
+<div id="probe"></div>
+<script>document.getElementById('probe').textContent='H='+document.documentElement.scrollHeight;</script>
+</body>
+</html>
